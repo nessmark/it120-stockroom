@@ -1,6 +1,6 @@
 # Stockroom
 
-IT 120 • Option 2 • Campus inventory and stock movement ledger
+IT 120 • Individual project • Option 2 • Campus inventory and stock movement ledger
 
 ## Start from a fresh copy
 
