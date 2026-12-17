@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stockroom · Campus supply desk</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><header><nav><strong><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="#96f1bd" stroke-width="2"><path d="M16 2 29 9v14l-13 7-13-7V9zM3 9l13 7 13-7M16 16v14M10 6l13 7v6"/></svg>Stockroom</strong>
+<a href="/" class="{{'active' if history is none}}">Inventory</a><a href="/?history=1" class="{{'active' if history is not none}}">Activity</a><small>Campus supply desk</small></nav></header>
+<main>{% if history is none %}
+<div class="row"><h1>Inventory</h1><button onclick="showForm('create')">＋ Add item</button></div>
+<section>{% for label,n,symbol in [('Item types',items|length,'◇'),('Units on hand',items|sum(attribute='quantity'),'▤'),('Needs restock',low,'↘')] %}
+<article><span>{{label}}</span><b>{{n}}</b><i>{{symbol}}</i></article>{% endfor %}</section>
+<div class="panel"><div class="row tools"><input id="search" type="search" placeholder="Search inventory…" aria-label="Search inventory">
+<select id="filter" aria-label="Stock status"><option value="">All statuses</option><option>In stock</option><option>Low stock</option><option>Out of stock</option></select></div>
+<div class="scroll"><table><thead><tr><th>Item name</th><th>Category</th><th>On hand</th><th>Minimum</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+{% for item in items %}
+{% set state = 'Out of stock' if not item.quantity else 'Low stock' if item.quantity <= item.minimum else 'In stock' %}
+<tr data-item='{{item|tojson}}' data-state="{{state}}"><td><strong>{{item.name}}</strong></td><td>{{item.category}}</td><td><strong>{{item.quantity}}</strong></td><td>{{item.minimum}}</td><td><span class="badge {{state.split()[0]}}">● &nbsp;{{state}}</span></td>
+<td><button class="light" onclick="showForm('receive',this)">Adjust</button> <button class="plain" onclick="showForm('edit',this)">Edit</button></td></tr>
+{% endfor %}</tbody></table></div><p id="empty" {{'hidden' if items}}>No items to display.</p></div>
+<dialog><form method="post"><div class="row"><h2></h2><button class="plain" type="button" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div>
+<input type="hidden" name="id">
+<fieldset id="details"><label>Item name<input name="name" required maxlength="70"></label>
+<label>Category<select name="category">{% for category in categories %}<option>{{category}}</option>{% endfor %}</select></label>
+<label>Minimum stock<input name="minimum" type="number" required min="0" max="999999"></label>
+<label id="opening">Opening quantity<input name="quantity" type="number" required min="0" max="999999"></label></fieldset>
+<fieldset id="move"><p></p><label>Movement<select id="direction"><option value="receive">Receive stock</option><option value="issue">Issue stock</option></select></label>
+<label>Units<input name="units" type="number" min="1" max="999999" required></label></fieldset>
+<div class="row"><button>Save changes</button><button id="remove" class="plain" formaction="/delete" formnovalidate onclick="return confirm('Delete this empty item? Its movement history will remain.')">Delete item</button></div>
+</form></dialog><script src="/static/app.js"></script>
+{% else %}<h1>Activity</h1><p>Stock movements · Manila time · Newest first</p>
+<div class="panel scroll"><table><thead><tr><th>Time</th><th>Item at time of change</th><th>Movement</th><th>Units</th><th>Balance</th></tr></thead>
+<tbody>{% for m in history %}<tr><td>{{m.stamp}}</td><td><strong>{{m.label}}</strong></td><td>{{m.action}}</td><td>{{'%+d'|format(m.delta)}}</td><td>{{m.balance}}</td></tr>{% else %}<tr><td colspan="5">No movements yet.</td></tr>{% endfor %}</tbody></table></div>{% endif %}</main></body></html>
